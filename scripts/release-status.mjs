@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectDirectory = realpathSync(resolve(scriptDirectory, ".."));
-const workspaceDirectory = resolve(projectDirectory, "..");
+const workspaceCandidates = [resolve(projectDirectory, ".."), resolve(projectDirectory, "..", "..")];
+const workspaceDirectory = workspaceCandidates.find((directory) => existsSync(join(directory, "taiwan-food-safety-local"))) ?? workspaceCandidates[0];
 
 const git = (...args) => {
   try {
@@ -30,10 +31,17 @@ const uniqueCommits = git("cherry", "origin/main", "HEAD")
 const branchChangesMerged = branch !== "main" && branch !== "master" && ahead !== "0" && uniqueCommits.length === 0;
 
 const projectPackage = JSON.parse(readFileSync(join(projectDirectory, "package.json"), "utf8"));
+const previewHtmlPath = join(projectDirectory, "local-preview", "index.html");
 const localHtmlPath = join(workspaceDirectory, "taiwan-food-safety-local", "index.html");
-const localHtml = existsSync(localHtmlPath) ? readFileSync(localHtmlPath, "utf8") : "";
+const previewBytes = existsSync(previewHtmlPath) ? readFileSync(previewHtmlPath) : null;
+const localBytes = existsSync(localHtmlPath) ? readFileSync(localHtmlPath) : null;
+const previewHtml = previewBytes?.toString("utf8") ?? "";
+const localHtml = localBytes?.toString("utf8") ?? "";
+const previewVersion = previewHtml.match(/<meta\s+name="app-version"\s+content="([^"]+)"/i)?.[1] ?? "（未標示）";
 const localVersion = localHtml.match(/<meta\s+name="app-version"\s+content="([^"]+)"/i)?.[1] ?? "（未標示）";
-const versionMatches = localVersion === projectPackage.version;
+const previewMatches = previewVersion === projectPackage.version;
+const localMatches = localVersion === projectPackage.version;
+const previewParity = Boolean(previewBytes && localBytes && previewBytes.equals(localBytes));
 
 console.log("台灣食安網站更新狀態");
 console.log(`  分支：${branch}`);
@@ -42,7 +50,8 @@ console.log(`  origin/main：${base}`);
 console.log(`  相對主線：超前 ${ahead}、落後 ${behind}`);
 console.log(`  尚未進入主線的提交：${uniqueCommits.length}`);
 console.log(`  未提交項目：${changes.length}`);
-console.log(`  版本：本機 ${localVersion}／Git-ready ${projectPackage.version} ${versionMatches ? "✓" : "✗"}`);
+console.log(`  版本：Beta source ${previewVersion}／固定預覽 ${localVersion}／Git-ready ${projectPackage.version} ${previewMatches && localMatches ? "✓" : "✗"}`);
+console.log(`  Beta source／固定預覽：${previewParity ? "byte parity ✓" : "不同步 ✗"}`);
 
 let nextStep = "先取得最新主線：git fetch origin main";
 if (base !== "（尚未取得）") {
@@ -52,8 +61,10 @@ if (base !== "（尚未取得）") {
     nextStep = "目前分支的修改已進入主線；請從最新 origin/main 建立新的 codex/ 分支";
   } else if (behind !== "0") {
     nextStep = "目前分支落後主線；請從最新 origin/main 建立乾淨分支並移入本次修改";
-  } else if (!versionMatches) {
-    nextStep = "先同步本機版與 Git-ready 版版本號";
+  } else if (!previewMatches || !localMatches) {
+    nextStep = "先同步 Beta source、固定預覽與 Git-ready 版版本號";
+  } else if (!previewParity) {
+    nextStep = "執行 npm run export:local，將 Beta source 匯出為固定預覽";
   } else if (changes.length > 0) {
     nextStep = "執行 npm run release:prepare；通過後確認差異並提交";
   } else {
