@@ -14,7 +14,8 @@
 
 - Git-ready 版入口由 `app/page.tsx`、`app/globals.css` 等專案檔案組成。
 - `local-preview/index.html` 是唯一 tracked、可編輯的本機單檔 Beta source。
-- `../taiwan-food-safety-local/index.html` 是 untracked 固定預覽／匯出產物；不可獨立編輯。
+- 控制層的 `taiwan-food-safety-local/index.html` 是 untracked 固定預覽／匯出產物；不可獨立編輯。Git-ready checkout 的相對路徑為 `../taiwan-food-safety-local/index.html`，linked worktree 則為 `../../taiwan-food-safety-local/index.html`。
+- 更新腳本只接受控制層下的 `taiwan-food-safety-git-ready` 與其 `worktrees/<task>` linked worktree；未知配置或輸出路徑符號連結會在寫入前停止。
 - 修改 Beta source 後先執行 `npm run export:local`，再執行 `npm run check`；檢查會拒絕兩者 byte 不一致。
 - 請只在本目錄執行 `git init`、提交與推送。
 - 請勿把固定預覽產物、外層 `outputs/` 或 `work/` 目錄複製進本專案。

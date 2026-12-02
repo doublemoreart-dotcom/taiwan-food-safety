@@ -1,5 +1,6 @@
 import {
   copyFileSync,
+  constants,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -13,11 +14,11 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { resolveWorkspace } from "./workspace-root.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectDirectory = resolve(scriptDirectory, "..");
-const workspaceCandidates = [resolve(projectDirectory, ".."), resolve(projectDirectory, "..", "..")];
-const workspaceDirectory = workspaceCandidates.find((directory) => existsSync(join(directory, "taiwan-food-safety-local"))) ?? workspaceCandidates[0];
+const workspaceDirectory = resolveWorkspace(projectDirectory);
 const previewHtmlPath = join(projectDirectory, "local-preview", "index.html");
 const localDirectory = join(workspaceDirectory, "taiwan-food-safety-local");
 const localHtmlPath = join(localDirectory, "index.html");
@@ -133,11 +134,13 @@ const assertPreviewParity = () => {
 
 const exportPreview = () => {
   const temporaryPath = join(localDirectory, `.index.html.${process.pid}.tmp`);
+  let created = false;
   try {
-    copyFileSync(previewHtmlPath, temporaryPath);
+    copyFileSync(previewHtmlPath, temporaryPath, constants.COPYFILE_EXCL);
+    created = true;
     renameSync(temporaryPath, localHtmlPath);
   } finally {
-    if (existsSync(temporaryPath)) rmSync(temporaryPath, { force: true });
+    if (created && existsSync(temporaryPath)) rmSync(temporaryPath, { force: true });
   }
 };
 

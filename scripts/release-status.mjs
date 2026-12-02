@@ -2,11 +2,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveWorkspace } from "./workspace-root.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectDirectory = realpathSync(resolve(scriptDirectory, ".."));
-const workspaceCandidates = [resolve(projectDirectory, ".."), resolve(projectDirectory, "..", "..")];
-const workspaceDirectory = workspaceCandidates.find((directory) => existsSync(join(directory, "taiwan-food-safety-local"))) ?? workspaceCandidates[0];
+const workspaceDirectory = resolveWorkspace(projectDirectory);
 
 const git = (...args) => {
   try {
