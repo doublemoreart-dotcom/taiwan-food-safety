@@ -4,23 +4,26 @@
 
 正式網址：<https://dinopeng.com/taiwan-food-safety/>
 
-目前同步版本：`0.1.1`。版本號由 `package.json` 管理，更新流程會與本機單檔版的 `app-version` 交叉檢查。
+目前同步版本：`0.1.1`。版本號由 `package.json` 管理，更新流程會同時檢查 Beta source 與固定預覽匯出的 `app-version`。
 
 部署使用 `/taiwan-food-safety/` 子路徑；`next.config.ts` 的 `basePath`、頁面 canonical 與社群分享網址均已對應此路徑。
 
 ## 版本界線
 
-這是未來建立 Git 儲存庫與部署使用的原始碼版本，和本機單檔版分開維護：
+這是未來建立 Git 儲存庫與部署使用的原始碼版本，並管理受控的本機單檔 Beta source：
 
 - Git-ready 版入口由 `app/page.tsx`、`app/globals.css` 等專案檔案組成。
-- 本專案不引用 `outputs/taiwan-food-safety-local/index.html`。
+- `local-preview/index.html` 是唯一 tracked、可編輯的本機單檔 Beta source。
+- 控制層的 `taiwan-food-safety-local/index.html` 是 untracked 固定預覽／匯出產物；不可獨立編輯。Git-ready checkout 的相對路徑為 `../taiwan-food-safety-local/index.html`，linked worktree 則為 `../../taiwan-food-safety-local/index.html`。
+- 更新腳本只接受控制層下的 `taiwan-food-safety-git-ready` 與其 `worktrees/<task>` linked worktree；未知配置或輸出路徑符號連結會在寫入前停止。
+- 修改 Beta source 後先執行 `npm run export:local`，再執行 `npm run check`；檢查會拒絕兩者 byte 不一致。
 - 請只在本目錄執行 `git init`、提交與推送。
-- 請勿把本機單檔版、外層 `outputs/` 或 `work/` 目錄複製進本專案。
+- 請勿把固定預覽產物、外層 `outputs/` 或 `work/` 目錄複製進本專案。
 - 本機版與 Git-ready 版不是建置前後關係；內容與功能變更仍須同步修改，但驗證、共用素材同步與封裝已整合為同一套安全更新流程。
 
 ## 建議更新流程
 
-Git-ready 專案是更新作業的控制入口。完成兩個版本的內容或樣式調整後，在本目錄執行：
+Git-ready 專案是更新作業的控制入口。開始修改前，先在本目錄執行：
 
 ```bash
 npm run release:refresh
@@ -28,7 +31,13 @@ npm run release:refresh
 
 這會從遠端取得最新 `origin/main` 並更新本機 Git metadata，再顯示目前分支、相對主線的超前／落後狀態、尚未進入主線的提交、未提交項目、兩版版本號與建議下一步。此步驟不寫入遠端或產品檔；若舊分支已經透過 squash merge 進入主線，也會要求從最新主線另開分支，避免重複發布。
 
-確認位於最新 `origin/main` 建立的 `codex/` 分支後，執行：
+確認位於最新 `origin/main` 建立的 `codex/` 分支後，完成 Git-ready 與 Beta source 的內容或樣式調整，再執行：
+
+```bash
+npm run export:local
+```
+
+這會把已驗證的 Beta source 原子匯出為固定預覽產物；它不建立 ZIP。完成後執行：
 
 ```bash
 npm run release:prepare
@@ -75,7 +84,7 @@ npm run check
 npm run sync
 ```
 
-`npm run sync` 與等價的 `npm run package` 是低階封裝命令：兩者都會同步本機素材，並建立或取代兩個 ZIP 與 release manifest。它們不會執行 `release:preflight` 的乾淨工作區與提交檢查，只能在確定要產生封裝時明確執行。
+`npm run sync` 與等價的 `npm run package` 是低階封裝命令：兩者都會同步本機素材，並建立或取代兩個 ZIP 與 release manifest。它們要求 Beta source 與固定預覽已一致，不會代替 `npm run export:local`。它們不會執行 `release:preflight` 的乾淨工作區與提交檢查，只能在確定要產生封裝時明確執行。
 
 舊的 `npm run update` 保留為向後相容入口，目前等同 `npm run release:prepare`，只驗證、不封裝。只有 `npm run release:preflight`，或有意執行上述低階命令成功後，才會取代候選封裝。更新完成後，仍建議直接開啟本機版 `index.html`，確認排版與互動是否符合預期。
 
@@ -117,6 +126,7 @@ Repository 的 **Settings → Pages → Build and deployment → Source** 須設
 - `app/page.tsx`：網站內容與互動
 - `app/globals.css`：完整視覺與響應式樣式
 - `app/layout.tsx`：頁面標題與語系
+- `local-preview/index.html`：唯一 tracked、可編輯的本機單檔 Beta source
 - `scripts/update-release.mjs`：更新前檢查、共用素材同步、原子 ZIP 封裝與更新摘要
 - `.openai/hosting.json`：Sites 部署能力設定；目前不綁定既有網站
 

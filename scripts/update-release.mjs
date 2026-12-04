@@ -1,5 +1,6 @@
 import {
   copyFileSync,
+  constants,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -13,17 +14,19 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { resolveWorkspace } from "./workspace-root.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectDirectory = resolve(scriptDirectory, "..");
-const workspaceDirectory = resolve(projectDirectory, "..");
+const workspaceDirectory = resolveWorkspace(projectDirectory);
+const previewHtmlPath = join(projectDirectory, "local-preview", "index.html");
 const localDirectory = join(workspaceDirectory, "taiwan-food-safety-local");
 const localHtmlPath = join(localDirectory, "index.html");
 const mode = process.argv[2];
-const supportedModes = new Set(["--check", "--package"]);
+const supportedModes = new Set(["--check", "--export", "--package"]);
 
 if (!supportedModes.has(mode)) {
-  throw new Error(`不支援的更新模式：${mode ?? "未指定"}；請明確使用 --check 或 --package`);
+  throw new Error(`不支援的更新模式：${mode ?? "未指定"}；請明確使用 --check、--export 或 --package`);
 }
 
 const parseVersion = (value) => value.split(".").map(Number);
@@ -33,7 +36,7 @@ if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 13)) {
 }
 
 const requiredPaths = [
-  localHtmlPath,
+  previewHtmlPath,
   join(localDirectory, "README.md"),
   join(projectDirectory, "app", "page.tsx"),
   join(projectDirectory, "app", "globals.css"),
@@ -44,11 +47,13 @@ const requiredPaths = [
   join(projectDirectory, "package-lock.json"),
 ];
 
+if (mode !== "--export") requiredPaths.push(localHtmlPath);
+
 for (const path of requiredPaths) {
   if (!existsSync(path)) throw new Error(`缺少更新流程所需檔案：${path}`);
 }
 
-const localHtml = readFileSync(localHtmlPath, "utf8");
+const previewHtml = readFileSync(previewHtmlPath, "utf8");
 const sourcePage = readFileSync(join(projectDirectory, "app", "page.tsx"), "utf8");
 const sourceCss = readFileSync(join(projectDirectory, "app", "globals.css"), "utf8");
 const sourceLayout = readFileSync(join(projectDirectory, "app", "layout.tsx"), "utf8");
@@ -73,7 +78,7 @@ const requiredLocalMarkers = [
 ];
 
 for (const marker of requiredLocalMarkers) {
-  if (!localHtml.includes(marker)) throw new Error(`本機版缺少必要標記：${marker}`);
+  if (!previewHtml.includes(marker)) throw new Error(`Beta source 缺少必要標記：${marker}`);
 }
 
 const sharedHomepageCopy = [
@@ -84,21 +89,21 @@ const sharedHomepageCopy = [
 ];
 
 const productionUrl = "https://dinopeng.com/taiwan-food-safety/";
-if (!localHtml.includes(productionUrl) || !sourceLayout.includes(productionUrl)) {
+if (!previewHtml.includes(productionUrl) || !sourceLayout.includes(productionUrl)) {
   throw new Error(`正式網址不同步：本機版與 Git-ready 版必須同時使用 ${productionUrl}`);
 }
-if (localHtml.includes("http://dinopeng.com/") || sourceLayout.includes("http://dinopeng.com/")) {
+if (previewHtml.includes("http://dinopeng.com/") || sourceLayout.includes("http://dinopeng.com/")) {
   throw new Error("正式網址不可退回不安全的 http:// 協定");
 }
 
 for (const copy of sharedHomepageCopy) {
-  if (!localHtml.includes(copy) || !sourcePage.includes(copy)) {
+  if (!previewHtml.includes(copy) || !sourcePage.includes(copy)) {
     throw new Error(`首頁共用文案不同步：${copy}`);
   }
 }
 
 const normalizeCss = (css) => css.replace(/\s+/g, "");
-const normalizedLocalCss = normalizeCss(localHtml);
+const normalizedLocalCss = normalizeCss(previewHtml);
 const normalizedSourceCss = normalizeCss(sourceCss);
 const sharedHeroTypography = [
   ["主視覺標題字級", "font-size:clamp(42px,5vw,70px)"],
@@ -111,20 +116,50 @@ for (const [label, declaration] of sharedHeroTypography) {
   }
 }
 
-const localVersion = localHtml.match(/<meta\s+name="app-version"\s+content="([^"]+)"/i)?.[1];
+const localVersion = previewHtml.match(/<meta\s+name="app-version"\s+content="([^"]+)"/i)?.[1];
 if (localVersion !== projectPackage.version) {
   throw new Error(`版本不同步：本機版 ${localVersion ?? "未標示"}，Git-ready 版 ${projectPackage.version}`);
 }
 
-for (const script of localHtml.match(/<script>([\s\S]*?)<\/script>/g) ?? []) {
+for (const script of previewHtml.match(/<script>([\s\S]*?)<\/script>/g) ?? []) {
   new Function(script.replace(/^<script>|<\/script>$/g, ""));
 }
 
-console.log("✓ 更新前檢查通過（版本界線、必要檔案與本機互動語法）");
+const assertPreviewParity = () => {
+  if (!existsSync(localHtmlPath)) throw new Error(`找不到固定預覽匯出：${localHtmlPath}`);
+  if (!readFileSync(previewHtmlPath).equals(readFileSync(localHtmlPath))) {
+    throw new Error(`Beta source 與固定預覽匯出不同步；請先執行 npm run export:local`);
+  }
+};
+
+const exportPreview = () => {
+  const temporaryPath = join(localDirectory, `.index.html.${process.pid}.tmp`);
+  let created = false;
+  try {
+    copyFileSync(previewHtmlPath, temporaryPath, constants.COPYFILE_EXCL);
+    created = true;
+    renameSync(temporaryPath, localHtmlPath);
+  } finally {
+    if (created && existsSync(temporaryPath)) rmSync(temporaryPath, { force: true });
+  }
+};
+
+console.log("✓ Beta source 檢查通過（版本界線、必要檔案與本機互動語法）");
 
 if (mode === "--check") {
+  assertPreviewParity();
+  console.log("✓ Beta source 與固定預覽匯出 byte parity 通過");
   process.exit(0);
 }
+
+if (mode === "--export") {
+  exportPreview();
+  assertPreviewParity();
+  console.log("✓ 固定預覽已由 Beta source 原子匯出");
+  process.exit(0);
+}
+
+assertPreviewParity();
 
 const commandExists = (command) => {
   const result = spawnSync(command, ["-v"], { encoding: "utf8" });
@@ -213,7 +248,7 @@ try {
 
   const stagedFavicon = join(stagedLocalDirectory, "favicon.ico");
   const stagedSocialPreview = join(stagedLocalDirectory, "social-preview.png");
-  copyFileSync(localHtmlPath, join(stagedLocalDirectory, "index.html"));
+  copyFileSync(previewHtmlPath, join(stagedLocalDirectory, "index.html"));
   copyFileSync(join(localDirectory, "README.md"), join(stagedLocalDirectory, "README.md"));
   copyFileSync(join(projectDirectory, "app", "favicon.ico"), stagedFavicon);
   copyFileSync(join(projectDirectory, "app", "opengraph-image.png"), stagedSocialPreview);

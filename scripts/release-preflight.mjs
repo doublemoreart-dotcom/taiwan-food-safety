@@ -2,10 +2,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveWorkspace } from "./workspace-root.mjs";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectDirectory = realpathSync(resolve(scriptDirectory, ".."));
-const workspaceDirectory = resolve(projectDirectory, "..");
+const workspaceDirectory = resolveWorkspace(projectDirectory);
 const expectedRemote = "github.com/doublemoreart-dotcom/taiwan-food-safety";
 const mode = process.argv[2] ?? "--publish";
 const supportedModes = new Set(["--prepare", "--publish"]);
@@ -78,16 +79,25 @@ if (mode === "--publish" && uniqueCommits.length === 0) {
   fail("目前分支沒有尚未進入主線的提交；若先前 PR 已合併，請從最新 origin/main 建立新分支");
 }
 
+const previewHtmlPath = join(projectDirectory, "local-preview", "index.html");
 const localHtmlPath = join(workspaceDirectory, "taiwan-food-safety-local", "index.html");
+if (!existsSync(previewHtmlPath)) {
+  fail(`找不到 Beta source：${previewHtmlPath}`);
+}
 if (!existsSync(localHtmlPath)) {
-  fail(`找不到本機版：${localHtmlPath}`);
+  fail(`找不到固定預覽匯出：${localHtmlPath}`);
 }
 
 const projectPackage = JSON.parse(readFileSync(join(projectDirectory, "package.json"), "utf8"));
+const previewHtml = readFileSync(previewHtmlPath, "utf8");
 const localHtml = readFileSync(localHtmlPath, "utf8");
+const previewVersion = previewHtml.match(/<meta\s+name="app-version"\s+content="([^"]+)"/i)?.[1];
 const localVersion = localHtml.match(/<meta\s+name="app-version"\s+content="([^"]+)"/i)?.[1];
-if (localVersion !== projectPackage.version) {
-  fail(`版本不同步：本機版 ${localVersion ?? "未標示"}，Git-ready 版 ${projectPackage.version}`);
+if (previewVersion !== projectPackage.version || localVersion !== projectPackage.version) {
+  fail(`版本不同步：Beta source ${previewVersion ?? "未標示"}／固定預覽 ${localVersion ?? "未標示"}／Git-ready ${projectPackage.version}`);
+}
+if (!readFileSync(previewHtmlPath).equals(readFileSync(localHtmlPath))) {
+  fail("Beta source 與固定預覽匯出不同步；請先執行 npm run export:local");
 }
 
 const head = git("rev-parse", "--short", "HEAD");
@@ -96,7 +106,7 @@ console.log(`✓ ${mode === "--prepare" ? "更新準備" : "發布前"}安全檢
 console.log(`  分支：${branch}`);
 console.log(`  發布候選：${head}`);
 console.log(`  主線基準：${base}`);
-console.log(`  版本：${projectPackage.version}`);
+console.log(`  版本：${projectPackage.version}（Beta source／固定預覽 ✓）`);
 if (mode === "--prepare") {
   console.log("  本階段只驗證內容，不建立 ZIP；提交後由 release:preflight 建立可追溯候選封裝");
 } else {
