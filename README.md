@@ -72,11 +72,21 @@ npm run release:preflight
 
 網站分析使用 Google Analytics 代碼 `G-JMBSNGKG9J`；Git-ready 與本機單檔版皆使用相同代碼。
 
-若只想檢查兩個版本、不產生 ZIP：
+在受控 checkout 且已匯出固定預覽時，執行完整檢查、不產生正式 ZIP：
 
 ```bash
 npm run check
 ```
+
+此命令先驗證 Beta source 與固定預覽的 byte 一致性，再執行 repository 的 lint、建置和測試；路徑或預覽不同步時會在 lint／建置前停止。
+
+一般 Git clone 或 CI 若沒有控制層與固定預覽，可只檢查 repository：
+
+```bash
+npm run check:repo
+```
+
+此命令執行相同的 lint、建置與兩個測試，但不驗證真實固定預覽。路徑測試會自行建立並清理隔離暫存 fixture，需要可執行的 Git、Node.js 22.13.0 以上、npm、`zip` 和 `unzip`；它不會封裝或覆寫真實預覽。`npm run release:prepare` 與 `npm run release:preflight` 仍使用受控環境的完整檢查與既有發布防護。
 
 若正式建置已經通過，只想重新檢查本機版、同步素材並更新 ZIP，可執行：
 
