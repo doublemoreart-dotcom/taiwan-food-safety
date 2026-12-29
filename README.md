@@ -4,20 +4,20 @@
 
 正式網址：<https://dinopeng.com/taiwan-food-safety/>
 
-目前同步版本：`0.1.1`。版本號由 `package.json` 管理，更新流程會同時檢查 Beta source 與固定預覽匯出的 `app-version`。
+版本號由 `package.json` 管理，更新流程會同時檢查 Beta source 與固定預覽匯出的 `app-version`。
 
 部署使用 `/taiwan-food-safety/` 子路徑；`next.config.ts` 的 `basePath`、頁面 canonical 與社群分享網址均已對應此路徑。
 
 ## 版本界線
 
-這是未來建立 Git 儲存庫與部署使用的原始碼版本，並管理受控的本機單檔 Beta source：
+本 Repo 是網站的原始碼來源，並管理受控的本機單檔 Beta source：
 
 - Git-ready 版入口由 `app/page.tsx`、`app/globals.css` 等專案檔案組成。
 - `local-preview/index.html` 是唯一 tracked、可編輯的本機單檔 Beta source。
 - 控制層的 `taiwan-food-safety-local/index.html` 是 untracked 固定預覽／匯出產物；不可獨立編輯。Git-ready checkout 的相對路徑為 `../taiwan-food-safety-local/index.html`，linked worktree 則為 `../../taiwan-food-safety-local/index.html`。
 - 更新腳本只接受控制層下的 `taiwan-food-safety-git-ready` 與其 `worktrees/<task>` linked worktree；未知配置或輸出路徑符號連結會在寫入前停止。
 - 修改 Beta source 後先執行 `npm run export:local`，再執行 `npm run check`；檢查會拒絕兩者 byte 不一致。
-- 請只在本目錄執行 `git init`、提交與推送。
+- 以 GitHub 的 `main` 為開發基準。提交與 PR 流程見 [專案協作規則](AGENTS.md)。
 - 請勿把固定預覽產物、外層 `outputs/` 或 `work/` 目錄複製進本專案。
 - 本機版與 Git-ready 版不是建置前後關係；內容與功能變更仍須同步修改，但驗證、共用素材同步與封裝已整合為同一套安全更新流程。
 
@@ -98,7 +98,7 @@ npm run sync
 
 舊的 `npm run update` 保留為向後相容入口，目前等同 `npm run release:prepare`，只驗證、不封裝。只有 `npm run release:preflight`，或有意執行上述低階命令成功後，才會取代候選封裝。更新完成後，仍建議直接開啟本機版 `index.html`，確認排版與互動是否符合預期。
 
-`release:preflight` 全部通過後，才推送功能分支並建立 PR；禁止直接推送或合併 `main`。完整發布與回退方式請見 [`RELEASE-SAFETY.md`](./RELEASE-SAFETY.md)。
+`release:preflight` 全部通過後，才推送產品更新的功能分支並建立 PR。使用者明確同意後才能合併至 `main` 並發布。完整發布與回退方式請見 [`RELEASE-SAFETY.md`](./RELEASE-SAFETY.md)。
 
 ## 本機開發
 
@@ -119,7 +119,7 @@ npm run build
 
 ## GitHub Pages 部署
 
-`main` 分支更新後，`.github/workflows/deploy-pages.yml` 會執行靜態輸出並部署至 GitHub Pages。
+`main` 分支更新後，本 Repo 的 `.github/workflows/deploy-pages.yml` 會執行靜態輸出並直接部署至 GitHub Pages。合併到 `main` 或手動觸發部署前，須取得使用者當次明確同意。舊 `dinopeng-com` 共用同步已停用。
 
 ```bash
 npm run build:pages
