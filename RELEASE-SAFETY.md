@@ -2,6 +2,8 @@
 
 ## 發布原則
 
+- 合併到 `main` 即上線：本 repo 的 `Deploy GitHub Pages` 工作流程會自動建置，並直接發布到 <https://dinopeng.com/taiwan-food-safety/>，不經過其他 repo。
+- 合併前須取得擁有者明確同意。
 - 本機單檔版只供本機預覽，不直接提交或部署。
 - Git-ready 版只能透過功能分支與 Pull Request 進入 `main`。
 - 不直接推送 `main`，不使用強制推送，也不以 `reset --hard` 回退正式站。
@@ -54,18 +56,18 @@ npm run release:preflight
 
 關閉 PR。不要合併，正式站不會改變。
 
-### 已合併、尚未同步入口站
+### 已合併到 `main`
 
-立即對錯誤的合併提交建立 Revert PR。Revert PR 合併前，不手動啟動入口站同步。
+合併後會立即開始部署，請視為已經上線：
 
-### 已同步正式站
+1. 在本 repo 對錯誤的合併提交建立 Revert PR。
+2. 經擁有者同意後合併，確認 `main` 已恢復。
+3. 到 Actions 確認這次合併觸發的 `Deploy GitHub Pages` 執行成功。
+4. 開啟正式網址，驗證主要畫面、互動與資產版本。
 
-1. 在 `taiwan-food-safety` 對錯誤合併提交建立 Revert PR。
-2. 合併 Revert PR，確認原始碼 `main` 已恢復。
-3. 手動執行 `dinopeng-com` 的 **Sync project sites** 工作流程，或等待整點後第 17 分鐘的自動同步。
-4. 開啟正式網址驗證主要畫面、互動與資產版本。
+若部署失敗，GitHub Pages 會保留上一次成功的版本。先查看失敗原因；確認是暫時性問題時，才重新執行該工作流程。
 
-只回退 `dinopeng-com` 的快照並不完整，因為下一次排程仍會從 `taiwan-food-safety/main` 重新產生網站；必須先回退原始碼，再同步入口站。
+舊的 `dinopeng-com` 共用同步已停用，發布與回退都不需要操作該 repo。
 
 ## 穩定版本標籤
 
