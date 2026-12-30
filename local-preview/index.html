@@ -171,6 +171,8 @@ html{scroll-behavior:auto!important}
   .principle-card small{font-size:12px;font-weight:650}
   .principle-card b{font-size:15px;font-weight:850}
 }
+footer .made-by{display:flex;flex-wrap:wrap;align-items:center;gap:0 .3em;margin:4px 0 0}
+footer .made-by a{display:inline-flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -186,7 +188,7 @@ html{scroll-behavior:auto!important}
 <section class="section evidence-section"><div class="heading"><div><div class="kicker">05｜處置門檻</div><h2>風險控制與違法認定，需要不同證據</h2></div><p>預防性控制是先降低風險，不代表產品已確認違法；完成查核或檢驗後，才依結果分流處置。</p></div><div id="case-evidence"></div><div class="evidence-flow" id="states"></div></section>
 <section class="section insights-section" id="diagnosis"><div class="heading"><div><div class="kicker">06｜治理判讀</div><h2>先找制度斷點，再釐清權責迷思</h2></div><p>兩組內容回答不同問題：制度斷點用來檢查治理是否失靈；權責迷思則避免把下架、跨區統籌與責任認定混為一談。</p></div><div class="insight-tabs" id="insight-tabs" role="tablist" aria-label="治理判讀內容"></div><div class="insight-accordion" id="insight-list" role="tabpanel"></div></section>
 <section class="checks" id="check"><div class="check-heading"><div><div class="kicker light">07｜責任判讀</div><h2>先補齊六項事實，再談誰該負責</h2></div><p>這是資料完整性檢核，不是責任評分器。逐題標示公開資料狀態後，仍須比較各方的法定義務、實際行動、時效與證據。</p></div><div id="case-check"></div><div class="check-layout"><div class="check-list compact-check-list" id="check-list"></div><aside class="score assessment-neutral" id="assessment" aria-live="polite"><span>公開資訊判讀結果</span><em class="assessment-level" id="assessment-level">尚未判讀</em><strong class="assessment-headline" id="assessment-headline">先標示六項資料狀態</strong><p class="assessment-detail" id="assessment-detail">這裡判讀的是公開資訊是否足以釐清責任，不是勾選完成度。</p><div class="marked-progress"><span id="marked-label">已標示 0／6 項</span><div class="bar" aria-label="已標示 0／6 項"><i id="bar" style="width:0"></i></div></div><div class="next-action"><b>下一步</b><p id="next-action">先依各題現有證據，選擇最符合的資料狀態。</p></div><small class="score-disclaimer">這是公開資訊的缺口與追查優先度，不是食品健康風險、責任比例或治理分數。</small><button onclick="resetChecks()">清除判讀結果</button></aside></div></section>
-</main><footer><span>本頁為制度流程與權責教育整理；個案事實、處分與法規版本仍應以主管機關最新公告為準。</span><a href="#top">回到頁首 ↑</a></footer>
+</main><footer><div><span>本頁為制度流程與權責教育整理；個案事實、處分與法規版本仍應以主管機關最新公告為準。</span><p class="made-by">由 <a href="https://dinopeng.com/">Dino Peng</a> 製作・<a href="https://dinopeng.com/experiments/">看更多實驗作品</a></p></div><a href="#top">回到頁首 ↑</a></footer>
 <script>
 const preload=document.querySelector('#preloader'),preloadValue=document.querySelector('#preload-value'),preloadBar=document.querySelector('#preload-bar'),preloadTimers=[];let preloadFinished=false;document.body.setAttribute('aria-busy','true');function setPreload(value){value=Math.max(Number(preloadValue.textContent)||0,value);preloadValue.textContent=value;preloadBar.style.width=`${value}%`;preload.setAttribute('aria-valuenow',value)}function laterPreload(fn,delay){const timer=setTimeout(fn,delay);preloadTimers.push(timer);return timer}laterPreload(()=>setPreload(32),60);laterPreload(()=>setPreload(58),180);function finishPreload(){if(preloadFinished)return;preloadFinished=true;setPreload(86);laterPreload(()=>setPreload(100),130);laterPreload(()=>{preload.classList.add('done');document.body.setAttribute('aria-busy','false')},430);laterPreload(()=>preload.remove(),760)}const preloadFallback=laterPreload(finishPreload,2400);if(document.fonts?.ready){document.fonts.ready.then(()=>{clearTimeout(preloadFallback);finishPreload()})}else{finishPreload()}
 const iconNodes={

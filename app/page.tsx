@@ -657,7 +657,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer><span>本頁為制度流程與權責教育整理；個案事實、處分與法規版本仍應以主管機關最新公告為準。</span><a href="#top">回到頁首 ↑</a></footer>
+      <footer><div><span>本頁為制度流程與權責教育整理；個案事實、處分與法規版本仍應以主管機關最新公告為準。</span><p className="made-by">由 <a href="https://dinopeng.com/">Dino Peng</a> 製作・<a href="https://dinopeng.com/experiments/">看更多實驗作品</a></p></div><a href="#top">回到頁首 ↑</a></footer>
     </main>
   );
 }
